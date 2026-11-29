@@ -2749,7 +2749,7 @@ const CourseEditorPage: React.FC = () => {
     const [specialites, setSpecialites] = useState<BackendSpecialite[]>([]);
     const [availableFormations, setAvailableFormations] = useState<Formation[]>([]);
 
-    const [activeTab, setActiveTab] = useState<'info' | 'content' | 'learners' | 'enrollments'>('info');
+    const [activeTab, setActiveTab] = useState<'info' | 'content' | 'learners' | 'quizes' | 'enrollments'>('info');
     const [expandedSectionId, setExpandedSectionId] = useState<string | null>(null);
     const [selectedSubSectionId, setSelectedSubSectionId] = useState<string | null>(null);
     const [showQuizEditor, setShowQuizEditor] = useState(false);
@@ -2787,6 +2787,7 @@ const CourseEditorPage: React.FC = () => {
     const [pendingEnrollments, setPendingEnrollments] = useState<{ id: string; nom: string; prenom: string; email: string; date: string; specialite?: string }[]>([]);
 
     const [learnersSearchTerm, setLearnersSearchTerm] = useState('');
+    const [quizesSearchTerm, setQuizesSearchTerm] = useState('');
     const [learnersCurrentPage, setLearnersCurrentPage] = useState(1);
     const [enrollmentsCurrentPage, setEnrollmentsCurrentPage] = useState(1);
     const itemsPerPage = 6;
@@ -4086,6 +4087,128 @@ const CourseEditorPage: React.FC = () => {
         );
     };
 
+    // ---- Onglet « Quizes » : meilleure note de chaque apprenant pour chaque quiz du cours ----
+    const renderQuizesTab = () => {
+        // Colonnes = quiz qui existent dans le cours (quiz de leçon puis quiz supervisés)
+        const columns: { id: string; title: string; kind: 'lesson' | 'supervised' }[] = [];
+        (course.sections || []).forEach((sec: any) => {
+            (sec.subSections || []).forEach((ss: any) => {
+                if (ss.quiz) columns.push({ id: String(ss.quiz.id), title: ss.title || ss.quiz.title || 'Quiz', kind: 'lesson' });
+            });
+        });
+        (course.courseQuizzes || []).forEach((cq: any, i: number) => {
+            columns.push({ id: String(cq.id), title: cq.title || `Quiz ${i + 1}`, kind: 'supervised' });
+        });
+
+        const term = quizesSearchTerm.trim().toLowerCase();
+        const learners = enrolledLearners
+            .filter(l => !term || l.nom.toLowerCase().includes(term) || l.prenom.toLowerCase().includes(term) || (l.email || '').toLowerCase().includes(term))
+            .sort((a, b) => `${a.nom} ${a.prenom}`.localeCompare(`${b.nom} ${b.prenom}`));
+
+        // meilleure tentative d'un apprenant pour un quiz
+        const bestOf = (l: EnrolledLearner, quizId: string) => {
+            let best: QuizSubmission | undefined;
+            (l.submissions || []).forEach(sub => {
+                if (sub.quizId !== quizId) return;
+                if (!best || (sub.totalScore ?? 0) >= (best.totalScore ?? 0)) best = sub;
+            });
+            return best;
+        };
+        const rows = learners.map(l => {
+            const cells = columns.map(c => {
+                const best = bestOf(l, c.id);
+                return { best, note: best ? Number(toOutOf20(best.totalScore)) : null };
+            });
+            const sum = cells.reduce((acc, c) => acc + (c.note ?? 0), 0);
+            const avg = columns.length > 0 ? Math.round((sum / columns.length) * 100) / 100 : null;
+            return { l, cells, avg };
+        });
+
+        const exportCsv = () => {
+            const esc = (v: any) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+            const head = ['Nom', 'Prénom', ...columns.map(c => c.title), 'Moyenne /20'];
+            const lines = rows.map(r => [r.l.nom, r.l.prenom, ...r.cells.map(c => c.best?.status === 'pending' ? 'À corriger' : (c.note ?? '')), r.avg ?? ''].map(esc).join(';'));
+            const blob = new Blob(['\ufeff' + [head.map(esc).join(';'), ...lines].join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `notes-quizes-${(course.title || 'cours').replace(/[^a-z0-9]+/gi, '_')}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+        };
+
+        return (
+            <div className="space-y-4 animate-fade-in">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h3 className="text-xl font-black text-text">Notes des quizes</h3>
+                        <p className="text-xs text-text-muted font-bold">Meilleure note sur 20 de chaque apprenant, pour chaque quiz du cours.</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                        <div className="relative">
+                            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted" />
+                            <input
+                                value={quizesSearchTerm}
+                                onChange={(e) => setQuizesSearchTerm(e.target.value)}
+                                placeholder="Rechercher un apprenant..."
+                                className="input pl-9 py-2 text-sm w-56"
+                            />
+                        </div>
+                        <button onClick={exportCsv} disabled={columns.length === 0 || rows.length === 0} className="px-4 py-2 rounded-xl text-xs font-black bg-primary/10 text-primary hover:bg-primary/20 disabled:opacity-50 transition-all">Exporter CSV</button>
+                    </div>
+                </div>
+
+                {columns.length === 0 ? (
+                    <div className="p-10 rounded-2xl border-2 border-dashed border-glass-border text-center text-sm font-bold text-text-muted">Ce cours n'a pas encore de quiz.</div>
+                ) : rows.length === 0 ? (
+                    <div className="p-10 rounded-2xl border-2 border-dashed border-glass-border text-center text-sm font-bold text-text-muted">Aucun apprenant inscrit.</div>
+                ) : (
+                    <div className="overflow-x-auto rounded-2xl border border-glass-border bg-surface shadow-sm">
+                        <table className="w-full text-left border-collapse min-w-max">
+                            <thead>
+                                <tr className="bg-surface-hover text-[10px] font-black uppercase tracking-wider text-text-muted">
+                                    <th className="py-3 px-4 sticky left-0 bg-surface-hover z-10">Nom</th>
+                                    <th className="py-3 px-4">Prénom</th>
+                                    {columns.map(c => (
+                                        <th key={c.id} className="py-3 px-4 text-center max-w-[220px]" title={c.title}>
+                                            <div className="truncate max-w-[200px] mx-auto">{c.title}</div>
+                                            <div className="text-[8px] font-bold opacity-60">{c.kind === 'supervised' ? 'Supervisé' : 'Leçon'}</div>
+                                        </th>
+                                    ))}
+                                    <th className="py-3 px-4 text-center text-primary">Moyenne</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-glass-border">
+                                {rows.map(({ l, cells, avg }) => (
+                                    <tr key={l.id} className="hover:bg-primary/5 transition-colors">
+                                        <td className="py-3 px-4 font-black text-sm text-text sticky left-0 bg-surface">{l.nom}</td>
+                                        <td className="py-3 px-4 font-bold text-sm text-text">{l.prenom}</td>
+                                        {cells.map((c, i) => (
+                                            <td key={columns[i].id} className="py-3 px-4 text-center">
+                                                {c.best ? (
+                                                    c.best.status === 'pending' ? (
+                                                        <span className="text-[10px] font-black px-2 py-1 rounded-full bg-orange-500/15 text-orange-600">À corriger</span>
+                                                    ) : (
+                                                        <span className={`text-sm font-black ${(c.note ?? 0) >= 10 ? 'text-green-600' : 'text-red-600'}`}>{c.note}/20</span>
+                                                    )
+                                                ) : (
+                                                    <span className="text-text-muted opacity-40 font-black">—</span>
+                                                )}
+                                            </td>
+                                        ))}
+                                        <td className="py-3 px-4 text-center">
+                                            <span className={`text-sm font-black ${(avg ?? 0) >= 10 ? 'text-green-600' : 'text-red-600'}`}>{avg ?? '—'}/20</span>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                )}
+            </div>
+        );
+    };
+
     const renderLearnersTab = () => {
         const filtered = enrolledLearners.filter(l =>
             l.nom.toLowerCase().includes(learnersSearchTerm.toLowerCase()) ||
@@ -5003,6 +5126,7 @@ const CourseEditorPage: React.FC = () => {
                         <button onClick={() => setActiveTab('info')} className={`px-3 md:px-4 py-2 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${activeTab === 'info' ? 'bg-primary text-white shadow-lg' : 'text-text-muted hover:text-text'}`}>Informations</button>
                         <button onClick={() => setActiveTab('content')} className={`px-3 md:px-4 py-2 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${activeTab === 'content' ? 'bg-primary text-white shadow-lg' : 'text-text-muted hover:text-text'}`}>Contenu</button>
                         <button onClick={() => setActiveTab('learners')} className={`px-3 md:px-4 py-2 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${activeTab === 'learners' ? 'bg-primary text-white shadow-lg' : 'text-text-muted hover:text-text'}`}>Apprenants</button>
+                        <button onClick={() => setActiveTab('quizes')} className={`px-3 md:px-4 py-2 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${activeTab === 'quizes' ? 'bg-primary text-white shadow-lg' : 'text-text-muted hover:text-text'}`}>Quizes</button>
                         <button onClick={() => setActiveTab('enrollments')} className={`px-3 md:px-4 py-2 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${activeTab === 'enrollments' ? 'bg-primary text-white shadow-lg' : 'text-text-muted hover:text-text'}`}>Inscriptions</button>
                     </div>
 
@@ -5073,6 +5197,7 @@ const CourseEditorPage: React.FC = () => {
                 {activeTab === 'info' && renderInfoTab()}
                 {activeTab === 'content' && renderContentTab()}
                 {activeTab === 'learners' && renderLearnersTab()}
+                {activeTab === 'quizes' && renderQuizesTab()}
                 {activeTab === 'enrollments' && renderEnrollmentsTab()}
             </div>
             <ConfirmationModal
