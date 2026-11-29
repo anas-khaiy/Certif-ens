@@ -2788,6 +2788,8 @@ const CourseEditorPage: React.FC = () => {
 
     const [learnersSearchTerm, setLearnersSearchTerm] = useState('');
     const [quizesSearchTerm, setQuizesSearchTerm] = useState('');
+    // Quiz décochés = exclus du calcul de la moyenne
+    const [quizesExcluded, setQuizesExcluded] = useState<string[]>([]);
     const [learnersCurrentPage, setLearnersCurrentPage] = useState(1);
     const [enrollmentsCurrentPage, setEnrollmentsCurrentPage] = useState(1);
     const itemsPerPage = 6;
@@ -4119,14 +4121,16 @@ const CourseEditorPage: React.FC = () => {
                 const best = bestOf(l, c.id);
                 return { best, note: best ? Number(toOutOf20(best.totalScore)) : null };
             });
-            const sum = cells.reduce((acc, c) => acc + (c.note ?? 0), 0);
-            const avg = columns.length > 0 ? Math.round((sum / columns.length) * 100) / 100 : null;
+            // Moyenne uniquement sur les quiz cochés (un quiz non passé compte 0)
+            const picked = cells.filter((_, i) => !quizesExcluded.includes(columns[i].id));
+            const sum = picked.reduce((acc, c) => acc + (c.note ?? 0), 0);
+            const avg = picked.length > 0 ? Math.round((sum / picked.length) * 100) / 100 : null;
             return { l, cells, avg };
         });
 
         const exportCsv = () => {
             const esc = (v: any) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-            const head = ['Nom', 'Prénom', ...columns.map(c => c.title), 'Moyenne /20'];
+            const head = ['Nom', 'Prénom', ...columns.map(c => c.title), `Moyenne /20 (${columns.length - quizesExcluded.filter(id => columns.some(c => c.id === id)).length} quiz)`];
             const lines = rows.map(r => [r.l.nom, r.l.prenom, ...r.cells.map(c => c.best?.status === 'pending' ? 'À corriger' : (c.note ?? '')), r.avg ?? ''].map(esc).join(';'));
             const blob = new Blob(['\ufeff' + [head.map(esc).join(';'), ...lines].join('\n')], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
@@ -4142,7 +4146,7 @@ const CourseEditorPage: React.FC = () => {
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
                         <h3 className="text-xl font-black text-text">Notes des quizes</h3>
-                        <p className="text-xs text-text-muted font-bold">Meilleure note sur 20 de chaque apprenant, pour chaque quiz du cours.</p>
+                        <p className="text-xs text-text-muted font-bold">Tous les apprenants inscrits ({rows.length}) · note sur 20 (meilleure tentative) pour chaque quiz. Cochez en haut des colonnes les quiz à inclure dans la moyenne.</p>
                     </div>
                     <div className="flex items-center gap-2">
                         <div className="relative">
@@ -4171,11 +4175,23 @@ const CourseEditorPage: React.FC = () => {
                                     <th className="py-3 px-4">Prénom</th>
                                     {columns.map(c => (
                                         <th key={c.id} className="py-3 px-4 text-center max-w-[220px]" title={c.title}>
+                                            <label className="flex items-center justify-center gap-1.5 mb-1 cursor-pointer normal-case" title="Inclure ce quiz dans la moyenne">
+                                                <input
+                                                    type="checkbox"
+                                                    className="w-4 h-4 accent-[var(--primary)] cursor-pointer"
+                                                    checked={!quizesExcluded.includes(c.id)}
+                                                    onChange={(e) => setQuizesExcluded(prev => e.target.checked ? prev.filter(x => x !== c.id) : [...prev, c.id])}
+                                                />
+                                                <span className="text-[8px] font-bold opacity-70">Moyenne</span>
+                                            </label>
                                             <div className="truncate max-w-[200px] mx-auto">{c.title}</div>
                                             <div className="text-[8px] font-bold opacity-60">{c.kind === 'supervised' ? 'Supervisé' : 'Leçon'}</div>
                                         </th>
                                     ))}
-                                    <th className="py-3 px-4 text-center text-primary">Moyenne</th>
+                                    <th className="py-3 px-4 text-center text-primary">
+                                        <div>Moyenne</div>
+                                        <div className="text-[8px] font-bold opacity-70">{columns.filter(c => !quizesExcluded.includes(c.id)).length} / {columns.length} quiz</div>
+                                    </th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-glass-border">
