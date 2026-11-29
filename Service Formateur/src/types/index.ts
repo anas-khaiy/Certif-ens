@@ -99,6 +99,8 @@ export interface Course {
     deadlineDate?: string;
     reminderDays?: number;
     timeTrackingEnabled?: boolean;
+    /** true = inscription acceptée automatiquement ; sinon validation par le formateur */
+    autoAccept?: boolean;
 }
 
 export interface Section {

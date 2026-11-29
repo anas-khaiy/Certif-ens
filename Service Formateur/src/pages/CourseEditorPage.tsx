@@ -2744,7 +2744,7 @@ const CourseEditorPage: React.FC = () => {
     const { getCourse, addCourse, updateCourse } = useCourses();
 
     const [course, setCourse] = useState<Course>({
-        id: '', title: '', specialiteId: undefined, level: 'Licence', formations: [], semesters: [], prerequisites: '', description: '', coverImage: '', sections: [], published: false, deadlineDate: '', reminderDays: undefined, timeTrackingEnabled: false
+        id: '', title: '', specialiteId: undefined, level: 'Licence', formations: [], semesters: [], prerequisites: '', description: '', coverImage: '', sections: [], published: false, deadlineDate: '', reminderDays: undefined, timeTrackingEnabled: false, autoAccept: false
     });
     const [specialites, setSpecialites] = useState<BackendSpecialite[]>([]);
     const [availableFormations, setAvailableFormations] = useState<Formation[]>([]);
@@ -3447,6 +3447,29 @@ const CourseEditorPage: React.FC = () => {
                                     </div>
                                 </button>
                                 <p className="text-[10px] text-text-muted mt-2 px-1">Arrête le décompte si l'apprenant quitte l'onglet.</p>
+                            </div>
+                        </div>
+                        <div className="pt-4">
+                            <label className="text-xs font-bold text-text-muted uppercase tracking-widest mb-3 flex items-center gap-2">
+                                <UserCheck size={14} className="text-primary" /> Acceptation des inscriptions
+                            </label>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <button
+                                    type="button"
+                                    onClick={() => setCourse({ ...course, autoAccept: false })}
+                                    className={`p-4 rounded-xl border-2 text-left transition-all ${!course.autoAccept ? 'bg-primary/10 border-primary text-primary' : 'bg-surface-hover/30 border-glass-border text-text-muted hover:border-primary/30'}`}
+                                >
+                                    <div className="font-black text-sm flex items-center gap-2"><Shield size={16} /> Par le formateur</div>
+                                    <p className="text-[11px] mt-1 font-semibold opacity-80">Chaque demande reste en attente jusqu'à votre validation.</p>
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setCourse({ ...course, autoAccept: true })}
+                                    className={`p-4 rounded-xl border-2 text-left transition-all ${course.autoAccept ? 'bg-primary/10 border-primary text-primary' : 'bg-surface-hover/30 border-glass-border text-text-muted hover:border-primary/30'}`}
+                                >
+                                    <div className="font-black text-sm flex items-center gap-2"><CheckCircle2 size={16} /> Automatique</div>
+                                    <p className="text-[11px] mt-1 font-semibold opacity-80">L'apprenant accède directement au cours dès sa demande.</p>
+                                </button>
                             </div>
                         </div>
                         <div className="pt-4">

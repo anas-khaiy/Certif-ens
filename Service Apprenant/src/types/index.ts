@@ -93,6 +93,8 @@ export interface Course {
     formations?: Formation[];
     specialiteId?: number;
     timeTrackingEnabled?: boolean;
+    /** true = inscription acceptée automatiquement ; sinon validation par le formateur */
+    autoAccept?: boolean;
 }
 
 export interface Formation {

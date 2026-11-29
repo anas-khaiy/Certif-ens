@@ -55,6 +55,9 @@ public class Course {
     @Builder.Default
     private Boolean timeTrackingEnabled = false;
 
+    /** true = inscription acceptée automatiquement ; null/false = le formateur valide chaque demande. */
+    private Boolean autoAccept = false;
+
     @ManyToMany
     @JoinTable(
         name = "course_formations",

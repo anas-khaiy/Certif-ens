@@ -35,11 +35,15 @@ public class EnrollmentService {
                     "Vous avez déjà envoyé une demande pour ce cours");
         }
 
+        // Acceptation automatique : l'apprenant accède directement au cours
+        boolean autoAccepted = Boolean.TRUE.equals(course.getAutoAccept());
+
         Enrollment enrollment = Enrollment.builder()
                 .course(course)
                 .apprenant(apprenant)
-                .status(EnrollmentStatus.PENDING)
+                .status(autoAccepted ? EnrollmentStatus.ACCEPTED : EnrollmentStatus.PENDING)
                 .requestedAt(LocalDateTime.now())
+                .processedAt(autoAccepted ? LocalDateTime.now() : null)
                 .build();
 
         Enrollment savedEnrollment = enrollmentRepository.save(enrollment);
@@ -52,9 +56,10 @@ public class EnrollmentService {
         if (existing.isPresent()) {
             Enrollment enrollment = existing.get();
             if (enrollment.getStatus() == EnrollmentStatus.REJECTED) {
-                enrollment.setStatus(EnrollmentStatus.PENDING);
+                boolean autoAccepted = enrollment.getCourse() != null && Boolean.TRUE.equals(enrollment.getCourse().getAutoAccept());
+                enrollment.setStatus(autoAccepted ? EnrollmentStatus.ACCEPTED : EnrollmentStatus.PENDING);
                 enrollment.setRequestedAt(LocalDateTime.now());
-                enrollment.setProcessedAt(null);
+                enrollment.setProcessedAt(autoAccepted ? LocalDateTime.now() : null);
                 return enrollmentRepository.save(enrollment);
             } else if (enrollment.getStatus() == EnrollmentStatus.PENDING) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vous avez déjà une demande en attente");

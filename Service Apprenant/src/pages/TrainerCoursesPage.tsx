@@ -28,6 +28,7 @@ const TrainerCoursesPage: React.FC = () => {
     const [acceptedRequests, setAcceptedRequests] = useState<string[]>([]);
     const [rejectedRequests, setRejectedRequests] = useState<string[]>([]);
     const [showToast, setShowToast] = useState(false);
+    const [toastAuto, setToastAuto] = useState(false);
     const itemsPerPage = 6;
 
     const fetchEnrollments = async () => {
@@ -50,7 +51,8 @@ const TrainerCoursesPage: React.FC = () => {
 
     const handleEnroll = async (courseId: string) => {
         try {
-            await api.post(`/enrollments/${courseId}/request`);
+            const res = await api.post(`/enrollments/${courseId}/request`);
+            setToastAuto(res.data?.status === 'ACCEPTED');
             await fetchEnrollments();
             setShowToast(true);
             setTimeout(() => setShowToast(false), 3000);
@@ -62,7 +64,8 @@ const TrainerCoursesPage: React.FC = () => {
 
     const handleReEnroll = async (courseId: string) => {
         try {
-            await api.post(`/enrollments/${courseId}/re-request`);
+            const res = await api.post(`/enrollments/${courseId}/re-request`);
+            setToastAuto(res.data?.status === 'ACCEPTED');
             await fetchEnrollments();
             setShowToast(true);
             setTimeout(() => setShowToast(false), 3000);
@@ -295,8 +298,8 @@ const TrainerCoursesPage: React.FC = () => {
                             <CheckCircle size={24} />
                         </div>
                         <div>
-                            <div className="font-bold text-text">Demande envoyée !</div>
-                            <div className="text-sm text-text-muted">Votre demande d'inscription est en cours.</div>
+                            <div className="font-bold text-text">{toastAuto ? 'Inscription acceptée !' : 'Demande envoyée !'}</div>
+                            <div className="text-sm text-text-muted">{toastAuto ? 'Vous pouvez accéder au cours dès maintenant (onglet « Mes cours »).' : "Votre demande d'inscription est en cours."}</div>
                         </div>
                     </motion.div>
                 )}
