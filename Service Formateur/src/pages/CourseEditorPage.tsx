@@ -19,6 +19,7 @@ if (Q) {
 import { useCourses } from '../hooks/useCourses';
 import type { BackendSpecialite, Course, Formation, Question, Quiz, QuizSettings, Section, SubSection } from '../types';
 import api from '../api/api-client';
+import GroupWorkTab from '../components/GroupWorkTab';
 import { API_FORMATEUR, API_APPRENANT, API_ADMIN, WS_APPRENANT, WS_LIVEKIT, AI_DETECT_URL, VERIFY_URL_APPRENANT, VERIFY_URL_FORMATEUR } from '../config';
 import {
     Copy,
@@ -2749,7 +2750,7 @@ const CourseEditorPage: React.FC = () => {
     const [specialites, setSpecialites] = useState<BackendSpecialite[]>([]);
     const [availableFormations, setAvailableFormations] = useState<Formation[]>([]);
 
-    const [activeTab, setActiveTab] = useState<'info' | 'content' | 'learners' | 'quizes' | 'enrollments'>('info');
+    const [activeTab, setActiveTab] = useState<'info' | 'content' | 'learners' | 'quizes' | 'groupwork' | 'enrollments'>('info');
     const [expandedSectionId, setExpandedSectionId] = useState<string | null>(null);
     const [selectedSubSectionId, setSelectedSubSectionId] = useState<string | null>(null);
     const [showQuizEditor, setShowQuizEditor] = useState(false);
@@ -5143,6 +5144,7 @@ const CourseEditorPage: React.FC = () => {
                         <button onClick={() => setActiveTab('content')} className={`px-3 md:px-4 py-2 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${activeTab === 'content' ? 'bg-primary text-white shadow-lg' : 'text-text-muted hover:text-text'}`}>Contenu</button>
                         <button onClick={() => setActiveTab('learners')} className={`px-3 md:px-4 py-2 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${activeTab === 'learners' ? 'bg-primary text-white shadow-lg' : 'text-text-muted hover:text-text'}`}>Apprenants</button>
                         <button onClick={() => setActiveTab('quizes')} className={`px-3 md:px-4 py-2 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${activeTab === 'quizes' ? 'bg-primary text-white shadow-lg' : 'text-text-muted hover:text-text'}`}>Quizes</button>
+                        <button onClick={() => setActiveTab('groupwork')} className={`px-3 md:px-4 py-2 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${activeTab === 'groupwork' ? 'bg-primary text-white shadow-lg' : 'text-text-muted hover:text-text'}`}>Travail collectif</button>
                         <button onClick={() => setActiveTab('enrollments')} className={`px-3 md:px-4 py-2 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${activeTab === 'enrollments' ? 'bg-primary text-white shadow-lg' : 'text-text-muted hover:text-text'}`}>Inscriptions</button>
                     </div>
 
@@ -5214,6 +5216,7 @@ const CourseEditorPage: React.FC = () => {
                 {activeTab === 'content' && renderContentTab()}
                 {activeTab === 'learners' && renderLearnersTab()}
                 {activeTab === 'quizes' && renderQuizesTab()}
+                {activeTab === 'groupwork' && <GroupWorkTab courseId={String(course.id || id || '')} learners={enrolledLearners.map(l => ({ id: l.id, nom: l.nom, prenom: l.prenom, email: l.email }))} />}
                 {activeTab === 'enrollments' && renderEnrollmentsTab()}
             </div>
             <ConfirmationModal

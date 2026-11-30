@@ -29,7 +29,8 @@ import {
     Github,
     Link as LinkIcon,
     ArrowUpRight,
-    Timer
+    Timer,
+    Users
 } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import * as cocossd from '@tensorflow-models/coco-ssd';
@@ -48,6 +49,7 @@ import ImageLightbox from '../components/ImageLightbox';
 import QuestionText from '../components/QuestionText';
 import ExamCorrection, { type ReviewItem } from '../components/ExamCorrection';
 import QuizResultBar from '../components/QuizResultBar';
+import GroupWorkPreviewModal from '../components/GroupWorkPreviewModal';
 import { bestQuizResult } from '../utils/quizResults';
 // Convertit un pourcentage en note sur 20
 const toOutOf20 = (percent: number) => (Math.round(((percent || 0) / 5) * 10) / 10).toString().replace('.', ',');
@@ -95,6 +97,13 @@ const CoursePreviewPage: React.FC = () => {
     const [examResult, setExamResult] = useState<{ score: number; total: number } | null>(null);
     const [examReview, setExamReview] = useState<ReviewItem[]>([]);
     const [quizReview, setQuizReview] = useState<ReviewItem[]>([]);
+    // Travaux collectifs : seuls les travaux activés sont affichés dans l'aperçu
+    const [groupWorks, setGroupWorks] = useState<any[]>([]);
+    const [previewGroupWork, setPreviewGroupWork] = useState<any | null>(null);
+    useEffect(() => {
+        if (!id) return;
+        api.get(`/group-works/course/${id}`).then(res => setGroupWorks((res.data || []).filter((w: any) => w.active))).catch(() => setGroupWorks([]));
+    }, [id]);
     const [quizAttempts, setQuizAttempts] = useState<Record<string, number>>({});
     const [examAnswers, setExamAnswers] = useState<Record<string, any>>({});
     const [showExamSetup, setShowExamSetup] = useState(false);
@@ -1532,6 +1541,29 @@ const CoursePreviewPage: React.FC = () => {
                             ))}
                         </div>
 
+                        {/* Sidebar: travaux collectifs (seulement ceux qui sont activés) */}
+                        {groupWorks.length > 0 && (
+                            <div className="p-4 border-t border-glass-border bg-surface relative z-10 space-y-2">
+                                <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-text-muted px-1">
+                                    <Users size={12} /> Travail collectif ({groupWorks.length})
+                                </div>
+                                {groupWorks.map((gw: any) => (
+                                    <button
+                                        key={gw.id}
+                                        onClick={() => setPreviewGroupWork(gw)}
+                                        className="w-full flex items-center gap-3 p-3 rounded-2xl border bg-primary/5 border-primary/20 hover:border-primary/40 hover:bg-primary/10 text-left transition-all"
+                                    >
+                                        <div className={`flex-shrink-0 w-9 h-9 rounded-xl flex items-center justify-center text-white bg-primary`}><Users size={16} /></div>
+                                        <div className="flex-1 min-w-0">
+                                            <div className="font-black text-xs leading-snug break-words">{gw.title}</div>
+                                            <div className="text-[10px] font-bold opacity-70 mt-0.5">Choisir mon sujet</div>
+                                        </div>
+                                        <ChevronRight size={16} className="text-primary shrink-0" />
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+
                         {/* Sidebar: supervised course quizzes */}
                         {(course?.courseQuizzes || []).length > 0 && (
                             <div className="p-4 border-t border-glass-border bg-surface relative z-10 space-y-2 max-h-72 overflow-y-auto custom-scrollbar">
@@ -2646,6 +2678,8 @@ const CoursePreviewPage: React.FC = () => {
                         document.body
                     )
                 }
+
+                {previewGroupWork && <GroupWorkPreviewModal work={previewGroupWork} onClose={() => setPreviewGroupWork(null)} />}
 
                 {/* Visionneuse d'images (zoom, précédent / suivant) */}
                 {lightbox && (
