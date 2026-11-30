@@ -20,6 +20,7 @@ import { useCourses } from '../hooks/useCourses';
 import type { BackendSpecialite, Course, Formation, Question, Quiz, QuizSettings, Section, SubSection } from '../types';
 import api from '../api/api-client';
 import GroupWorkTab from '../components/GroupWorkTab';
+import GroupWorkLoading from '../components/GroupWorkLoading';
 import { API_FORMATEUR, API_APPRENANT, API_ADMIN, WS_APPRENANT, WS_LIVEKIT, AI_DETECT_URL, VERIFY_URL_APPRENANT, VERIFY_URL_FORMATEUR } from '../config';
 import {
     Copy,
@@ -2785,6 +2786,7 @@ const CourseEditorPage: React.FC = () => {
 
     // Real Learners State (loaded from API)
     const [enrolledLearners, setEnrolledLearners] = useState<EnrolledLearner[]>([]);
+    const [isLoadingEnrollments, setIsLoadingEnrollments] = useState(false);
     const [pendingEnrollments, setPendingEnrollments] = useState<{ id: string; nom: string; prenom: string; email: string; date: string; specialite?: string }[]>([]);
 
     const [learnersSearchTerm, setLearnersSearchTerm] = useState('');
@@ -2903,6 +2905,7 @@ const CourseEditorPage: React.FC = () => {
     // Fetch pending enrollments for this course
     const fetchCourseEnrollments = async (courseId: string, currentCourse?: Course) => {
         if (!courseId || courseId === 'new') return;
+        setIsLoadingEnrollments(true);
         try {
             const [enrollmentsRes, resultsRes, progressRes, tpsRes] = await Promise.all([
                 api.get('/enrollments'),
@@ -3120,6 +3123,8 @@ const CourseEditorPage: React.FC = () => {
             setEnrolledLearners(accepted);
         } catch (err) {
             console.error('Failed to load course enrollments:', err);
+        } finally {
+            setIsLoadingEnrollments(false);
         }
     };
 
@@ -4092,6 +4097,7 @@ const CourseEditorPage: React.FC = () => {
 
     // ---- Onglet « Quizes » : meilleure note de chaque apprenant pour chaque quiz du cours ----
     const renderQuizesTab = () => {
+        if (isLoadingEnrollments) return <GroupWorkLoading label="Chargement des notes des quiz…" rows={4} />;
         // Colonnes = quiz qui existent dans le cours (quiz de leçon puis quiz supervisés)
         const columns: { id: string; title: string; kind: 'lesson' | 'supervised' }[] = [];
         (course.sections || []).forEach((sec: any) => {
@@ -4227,6 +4233,7 @@ const CourseEditorPage: React.FC = () => {
     };
 
     const renderLearnersTab = () => {
+        if (isLoadingEnrollments) return <GroupWorkLoading label="Chargement des apprenants…" rows={4} />;
         const filtered = enrolledLearners.filter(l =>
             l.nom.toLowerCase().includes(learnersSearchTerm.toLowerCase()) ||
             l.prenom.toLowerCase().includes(learnersSearchTerm.toLowerCase()) ||

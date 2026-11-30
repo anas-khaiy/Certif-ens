@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Users, CheckCircle, AlertTriangle, BookOpen, UserPlus, Lock, Clock } from 'lucide-react';
 import api from '../api/api-client';
+import '../styles/groupwork.css';
+import GroupWorkLoading from './GroupWorkLoading';
 
 const errMsg = (e: any, fallback: string) => e?.response?.data?.message || e?.response?.data?.error || fallback;
 
@@ -134,7 +136,7 @@ export default function GroupWorkModal({ workId, onClose, onChanged }: { workId:
     );
 
     return createPortal(
-        <div className="fixed inset-0 z-[120] bg-background overflow-y-auto">
+        <div className="gw fixed inset-0 z-[120] bg-background overflow-y-auto">
             <div className="max-w-3xl mx-auto p-4 sm:p-8 space-y-6 text-text">
                 <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3">
@@ -148,7 +150,7 @@ export default function GroupWorkModal({ workId, onClose, onChanged }: { workId:
                 </div>
 
                 {error && <div className="p-3 rounded-xl bg-error/10 border border-error/30 text-error text-sm font-bold flex items-center gap-2"><AlertTriangle size={16} className="shrink-0" /> {error}</div>}
-                {!state && !error && <div className="text-sm font-bold text-text-muted">Chargement…</div>}
+                {!state && !error && <GroupWorkLoading label="Chargement du travail collectif…" />}
 
                 {state && (
                     <>

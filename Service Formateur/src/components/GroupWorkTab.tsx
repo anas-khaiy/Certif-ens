@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Plus, Trash2, Users, FileUp, X, Check, AlertTriangle, Eye, Pencil, Download } from 'lucide-react';
 import api from '../api/api-client';
+import '../styles/groupwork.css';
+import GroupWorkLoading from './GroupWorkLoading';
 import { parseSubjectsFile, downloadSubjectsTemplate, SUBJECTS_JSON_EXAMPLE, SUBJECTS_CSV_EXAMPLE } from '../utils/subjectImport';
 
 interface LearnerLite { id: string; nom: string; prenom: string; email: string; }
@@ -78,7 +80,7 @@ export default function GroupWorkTab({ courseId, learners }: { courseId: string;
     }
 
     return (
-        <div className="space-y-5 animate-fade-in">
+        <div className="gw space-y-5 animate-fade-in">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                     <h3 className="text-xl font-black text-text flex items-center gap-2"><Users size={20} className="text-primary" /> Travail collectif</h3>
@@ -90,7 +92,7 @@ export default function GroupWorkTab({ courseId, learners }: { courseId: string;
             </div>
 
             {error && <div className="p-3 rounded-xl bg-error/10 text-error text-sm font-bold flex items-center gap-2"><AlertTriangle size={16} /> {error}</div>}
-            {loading && <div className="text-sm font-bold text-text-muted">Chargement…</div>}
+            {loading && <GroupWorkLoading label="Chargement des travaux collectifs…" />}
 
             {!loading && works.length === 0 && (
                 <div className="p-10 rounded-2xl border-2 border-dashed border-glass-border text-center text-sm font-bold text-text-muted">Aucun travail collectif pour le moment.</div>
@@ -132,7 +134,7 @@ function WorkEditor({ courseId, initial, learners, onClose, onSaved }: { courseI
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [importMsg, setImportMsg] = useState<{ ok: boolean; text: string } | null>(null);
-    const [showHelp, setShowHelp] = useState(false);
+    const [showHelp, setShowHelp] = useState(true);
     const fileRef = useRef<HTMLInputElement>(null);
 
     const selected = useMemo(() => new Set(w.participantIds), [w.participantIds]);
@@ -178,7 +180,7 @@ function WorkEditor({ courseId, initial, learners, onClose, onSaved }: { courseI
     };
 
     return (
-        <div className="space-y-6 animate-fade-in">
+        <div className="gw space-y-6 animate-fade-in">
             <div className="flex items-center justify-between gap-3">
                 <h3 className="text-xl font-black text-text">{w.id ? 'Configurer le travail collectif' : 'Nouveau travail collectif'}</h3>
                 <button onClick={onClose} className="p-2 rounded-xl hover:bg-surface-hover" title="Fermer"><X size={18} /></button>
@@ -209,7 +211,7 @@ function WorkEditor({ courseId, initial, learners, onClose, onSaved }: { courseI
                     <div className="flex flex-wrap items-center gap-2">
                         <button onClick={() => setW({ ...w, subjects: [...w.subjects, { title: '', description: '' }] })} className="px-3 py-2 rounded-xl text-xs font-black bg-primary/10 text-primary hover:bg-primary/20 flex items-center gap-1.5"><Plus size={13} /> Ajouter un sujet</button>
                         <button onClick={() => fileRef.current?.click()} className="px-3 py-2 rounded-xl text-xs font-black border border-glass-border hover:border-primary/40 hover:text-primary flex items-center gap-1.5"><FileUp size={13} /> Importer CSV / JSON</button>
-                        <button onClick={() => setShowHelp(v => !v)} className="px-3 py-2 rounded-xl text-xs font-bold text-text-muted hover:text-primary">{showHelp ? 'Masquer les instructions' : 'Instructions'}</button>
+                        <button onClick={() => setShowHelp(v => !v)} className="px-3 py-2 rounded-xl text-xs font-bold text-text-muted hover:text-primary">{showHelp ? 'Masquer le format des fichiers' : 'Voir le format des fichiers'}</button>
                         <input ref={fileRef} type="file" accept=".csv,.json,text/csv,application/json" className="hidden" onChange={e => onFile(e.target.files?.[0])} />
                     </div>
                 </div>
@@ -322,7 +324,7 @@ function WorkOverview({ workId, onClose }: { workId: number; onClose: () => void
     );
 
     return (
-        <div className="space-y-5 animate-fade-in">
+        <div className="gw space-y-5 animate-fade-in">
             <div className="flex items-center justify-between gap-3">
                 <div>
                     <h3 className="text-xl font-black text-text">Suivi : {data?.work?.title || '…'}</h3>
@@ -331,7 +333,7 @@ function WorkOverview({ workId, onClose }: { workId: number; onClose: () => void
                 <button onClick={onClose} className="p-2 rounded-xl hover:bg-surface-hover" title="Fermer"><X size={18} /></button>
             </div>
             {error && <div className="p-3 rounded-xl bg-error/10 text-error text-sm font-bold">{error}</div>}
-            {!data ? <div className="text-sm font-bold text-text-muted">Chargement…</div> : (
+            {!data ? <GroupWorkLoading label="Chargement du suivi…" /> : (
                 <>
                     <div className="flex items-center gap-1 p-1 bg-surface rounded-xl border border-glass-border overflow-x-auto w-fit max-w-full">
                         {tabBtn('groups', 'Groupes & sujets', data.groups.length)}

@@ -1,11 +1,12 @@
 import { createPortal } from 'react-dom';
+import '../styles/groupwork.css';
 import { X, Users, BookOpen } from 'lucide-react';
 
 /** Aperçu formateur d'un travail collectif actif : ce que verra l'apprenant (lecture seule). */
 export default function GroupWorkPreviewModal({ work, onClose }: { work: any; onClose: () => void }) {
     const subjects: any[] = (work?.subjects || []).filter((s: any) => s.status !== 'REJECTED');
     return createPortal(
-        <div className="fixed inset-0 z-[120] bg-black/50 flex items-center justify-center p-4" onClick={onClose}>
+        <div className="gw fixed inset-0 z-[120] bg-black/50 flex items-center justify-center p-4" onClick={onClose}>
             <div className="bg-surface rounded-3xl border border-glass-border shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 sm:p-8 space-y-5 text-text" onClick={e => e.stopPropagation()}>
                 <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3">
