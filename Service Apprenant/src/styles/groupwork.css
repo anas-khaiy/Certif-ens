@@ -134,3 +134,9 @@
 .gw input[type=checkbox]{cursor:pointer}
 .gw pre{font-size:11px;line-height:1.5;color:var(--text)}
 .gw code{background:var(--surface-hover);padding:1px 6px;border-radius:6px;font-size:11px}
+/* Descriptions et tableaux : toujours alignés à gauche */
+.gw table, .gw th, .gw td, .gw pre, .gw input, .gw textarea, .gw select{text-align:left !important}
+.gw td, .gw th{vertical-align:top}
+.gw th, .gw td{white-space:pre-wrap !important;padding:.75rem 1rem !important;overflow-wrap:anywhere}
+.gw table{min-width:0 !important;width:100% !important;table-layout:fixed}
+.gw th:first-child, .gw td:first-child{width:35%}
