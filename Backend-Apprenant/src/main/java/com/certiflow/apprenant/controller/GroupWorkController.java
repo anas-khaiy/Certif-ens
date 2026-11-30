@@ -35,6 +35,11 @@ public class GroupWorkController {
         return ResponseEntity.ok(service.respond(id, auth.getName(), Boolean.TRUE.equals(body.get("accept"))));
     }
 
+    @PostMapping("/{id}/invite")
+    public ResponseEntity<Map<String, Object>> inviteMore(@PathVariable Long id, @RequestBody Map<String, Object> body, Authentication auth) {
+        return ResponseEntity.ok(service.inviteMore(id, auth.getName(), body));
+    }
+
     @PostMapping("/{id}/subject")
     public ResponseEntity<Map<String, Object>> chooseSubject(@PathVariable Long id, @RequestBody Map<String, Object> body, Authentication auth) {
         return ResponseEntity.ok(service.chooseSubject(id, auth.getName(), body));

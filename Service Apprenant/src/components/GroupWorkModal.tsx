@@ -80,6 +80,14 @@ export default function GroupWorkModal({ workId, onClose, onChanged }: { workId:
         run(() => api.post(`/group-works/${workId}/respond`, { accept }));
     };
 
+    // Le créateur invite d'autres apprenants quand des invités ont refusé (sans limite)
+    const [inviteSel, setInviteSel] = useState<number[]>([]);
+    const [inviteSelect, setInviteSelect] = useState('');
+    const inviteMore = () => {
+        if (inviteSel.length === 0) { setError('Choisissez au moins un apprenant.'); return; }
+        run(async () => { const res = await api.post(`/group-works/${workId}/invite`, { memberIds: inviteSel }); setInviteSel([]); return res; });
+    };
+
     const chooseSubject = () => {
         if (!propose && !subjectId) { setError('Choisissez un sujet.'); return; }
         run(() => api.post(`/group-works/${workId}/subject`, propose ? { proposed: { title: pTitle.trim(), description: pDesc.trim() } } : { subjectId: Number(subjectId) }));
@@ -207,7 +215,31 @@ export default function GroupWorkModal({ workId, onClose, onChanged }: { workId:
                                         <button disabled={busy} onClick={chooseSubject} className="px-6 py-3 rounded-xl bg-primary text-white font-black disabled:opacity-60">Valider le sujet</button>
                                     </div>
                                 )}
-                                <p className="text-xs font-bold text-text-muted flex items-center gap-1.5"><Lock size={12} /> La composition du groupe ne peut plus être modifiée.</p>
+                                {state.myGroup.canInvite && (() => {
+                                    const cands: any[] = (state.inviteCandidates || []).filter((l: any) => !inviteSel.includes(l.id));
+                                    const left = (state.myGroup.slotsLeft || 0) - inviteSel.length;
+                                    return (
+                                        <div className="space-y-3 p-4 rounded-2xl border-2 border-orange-500/50">
+                                            <p className="text-sm font-bold">Il reste {state.myGroup.slotsLeft} place(s) dans votre groupe (un invité a refusé ou le groupe n'est pas complet). Vous pouvez inviter d'autres apprenants, autant de fois que nécessaire.</p>
+                                            <select className="input w-full" value={inviteSelect} disabled={left <= 0 || cands.length === 0}
+                                                onChange={e => { const id = Number(e.target.value); if (id) setInviteSel(prev => [...prev, id]); setInviteSelect(''); }}>
+                                                <option value="">{left <= 0 ? 'Nombre de places atteint' : cands.length === 0 ? 'Aucun apprenant disponible' : '— Inviter un apprenant —'}</option>
+                                                {cands.map((l: any) => <option key={l.id} value={l.id}>{l.nom} {l.prenom}</option>)}
+                                            </select>
+                                            {inviteSel.length > 0 && (
+                                                <div className="flex flex-wrap gap-2">
+                                                    {inviteSel.map(id => { const a = (state.inviteCandidates || []).find((x: any) => x.id === id); return (
+                                                        <span key={id} className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary text-white text-xs font-black">{a ? `${a.prenom} ${a.nom}` : id}
+                                                            <button onClick={() => setInviteSel(prev => prev.filter(x => x !== id))} className="hover:opacity-70"><X size={12} /></button>
+                                                        </span>
+                                                    ); })}
+                                                </div>
+                                            )}
+                                            <button disabled={busy || inviteSel.length === 0} onClick={inviteMore} className="px-6 py-3 rounded-xl bg-primary text-white font-black disabled:opacity-60">Envoyer l'invitation</button>
+                                        </div>
+                                    );
+                                })()}
+                                <p className="text-xs font-bold text-text-muted flex items-center gap-1.5"><Lock size={12} /> Les membres déjà confirmés ne peuvent plus être modifiés.</p>
                             </div>
                         )}
 

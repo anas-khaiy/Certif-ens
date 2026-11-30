@@ -171,6 +171,8 @@ public class GroupWorkService {
         // Mon groupe (ou le groupe qui m'a invité)
         Map<String, Object> gm = null;
         boolean needsSubject = false;
+        boolean canInvite = false;
+        Long myGid = null;
         if (mine.isPresent()) {
             Long gid = mine.get().getGroupId();
             for (GroupWorkGroup g : groups) {
@@ -195,6 +197,12 @@ public class GroupWorkService {
                 }
                 gm.put("members", ml);
                 needsSubject = s == null && me.getId().equals(g.getCreatorId());
+                // Le créateur dont des invités ont refusé peut inviter d'autres apprenants (sans limite de tentatives)
+                int slotsLeft = Math.max(0, (w.getGroupSize() == null ? 1 : w.getGroupSize()) - ml.size());
+                canInvite = me.getId().equals(g.getCreatorId()) && slotsLeft > 0;
+                gm.put("slotsLeft", slotsLeft);
+                gm.put("canInvite", canInvite);
+                myGid = gid;
                 break;
             }
         }
@@ -218,6 +226,27 @@ public class GroupWorkService {
             available.sort(Comparator.comparing((Map<String, Object> m) -> (str(m.get("nom")) + " " + str(m.get("prenom"))).toLowerCase()));
         }
         out.put("availableLearners", available);
+
+        // Candidats à inviter par le créateur du groupe : libres, et qui n'ont pas déjà refusé ce groupe
+        List<Map<String, Object>> inviteCandidates = new ArrayList<>();
+        if (canInvite && myGid != null) {
+            final Long gidFinal = myGid;
+            Set<Long> busyNow = allMembers.stream().filter(GroupWorkService::isActive).map(GroupWorkMember::getApprenantId).collect(Collectors.toSet());
+            Set<Long> refusedHere = allMembers.stream().filter(x -> gidFinal.equals(x.getGroupId()) && "REFUSED".equals(x.getStatus()))
+                    .map(GroupWorkMember::getApprenantId).collect(Collectors.toSet());
+            for (Long id : participants) {
+                if (id.equals(me.getId()) || busyNow.contains(id) || refusedHere.contains(id)) continue;
+                Apprenant a = names.get(id);
+                if (a == null) continue;
+                Map<String, Object> im = new LinkedHashMap<>();
+                im.put("id", id);
+                im.put("nom", a.getNom());
+                im.put("prenom", a.getPrenom());
+                inviteCandidates.add(im);
+            }
+            inviteCandidates.sort(Comparator.comparing((Map<String, Object> m) -> (str(m.get("nom")) + " " + str(m.get("prenom"))).toLowerCase()));
+        }
+        out.put("inviteCandidates", inviteCandidates);
 
         // Sujets restants (validés et pas encore pris) + liste complète pour le bouton « détails »
         List<Map<String, Object>> remaining = new ArrayList<>();
@@ -314,6 +343,45 @@ public class GroupWorkService {
             log(w.getId(), me.getId(), g.getId(), "ACCEPTED", fullName(me) + " a accepté de rejoindre le groupe de " + fullName(names.get(g.getCreatorId())) + (others.isEmpty() ? "" : " (avec : " + others + ")"));
         } else {
             log(w.getId(), me.getId(), g.getId(), "REFUSED", fullName(me) + " a refusé de rejoindre le groupe de " + fullName(names.get(g.getCreatorId())) + (others.isEmpty() ? "" : " (avec : " + others + ")"));
+        }
+        return state(workId, email);
+    }
+
+    /** Le créateur d'un groupe invite d'autres apprenants quand des invités ont refusé : pas de limite de tentatives. */
+    @Transactional
+    public Map<String, Object> inviteMore(Long workId, String email, Map<String, Object> body) {
+        Apprenant me = me(email);
+        GroupWork w = lockedParticipantWork(workId, me);
+        GroupWorkGroup g = groupRepo.findByWorkIdAndCreatorId(workId, me.getId()).stream().findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "Seul le créateur du groupe peut inviter d'autres apprenants"));
+        List<GroupWorkMember> all = memberRepo.findByWorkId(workId);
+        long activeInGroup = all.stream().filter(x -> g.getId().equals(x.getGroupId()) && isActive(x)).count();
+        Set<Long> mates = new LinkedHashSet<>();
+        if (body.get("memberIds") instanceof List<?>) {
+            for (Object o : (List<?>) body.get("memberIds")) {
+                Long id = toLong(o);
+                if (id != null && !id.equals(me.getId())) mates.add(id);
+            }
+        }
+        if (mates.isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choisissez au moins un apprenant");
+        int max = w.getGroupSize() == null ? 1 : w.getGroupSize();
+        if (activeInGroup + mates.size() > max) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Il reste " + Math.max(0, max - activeInGroup) + " place(s) dans votre groupe");
+        }
+        Set<Long> participants = parseIds(w.getParticipantIds());
+        Set<Long> busy = busyIds(workId);
+        Map<Long, Apprenant> names = namesOf(mates);
+        for (Long id : mates) {
+            if (!participants.contains(id)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Un des apprenants choisis n'est pas concerné par ce travail");
+            }
+            if (busy.contains(id)) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, fullName(names.get(id)) + " est déjà affecté à un groupe");
+            }
+        }
+        for (Long id : mates) {
+            memberRepo.save(GroupWorkMember.builder().groupId(g.getId()).workId(workId).apprenantId(id).status("PENDING").build());
+            log(workId, id, g.getId(), "INVITED", fullName(names.get(id)) + " a été invité(e) par " + fullName(me) + " (nouvelle invitation)");
         }
         return state(workId, email);
     }
