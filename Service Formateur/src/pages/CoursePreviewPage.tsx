@@ -49,6 +49,7 @@ import ImageLightbox from '../components/ImageLightbox';
 import QuestionText from '../components/QuestionText';
 import ExamCorrection, { type ReviewItem } from '../components/ExamCorrection';
 import QuizResultBar from '../components/QuizResultBar';
+import { sanitizeCourse } from '../utils/courseVisibility';
 import GroupWorkPreviewModal from '../components/GroupWorkPreviewModal';
 import { bestQuizResult } from '../utils/quizResults';
 // Convertit un pourcentage en note sur 20
@@ -97,6 +98,8 @@ const CoursePreviewPage: React.FC = () => {
     const [examResult, setExamResult] = useState<{ score: number; total: number } | null>(null);
     const [examReview, setExamReview] = useState<ReviewItem[]>([]);
     const [quizReview, setQuizReview] = useState<ReviewItem[]>([]);
+    // Panneau fixe « Progression / numéros des questions » du quiz ou examen supervisé (masquable, replié par défaut sur mobile)
+    const [showQuestionNav, setShowQuestionNav] = useState<boolean>(() => typeof window === 'undefined' ? true : window.innerWidth >= 768);
     // Travaux collectifs : seuls les travaux activés sont affichés dans l'aperçu
     const [groupWorks, setGroupWorks] = useState<any[]>([]);
     const [previewGroupWork, setPreviewGroupWork] = useState<any | null>(null);
@@ -210,7 +213,7 @@ const CoursePreviewPage: React.FC = () => {
                     setAccessChecked(true);
                     return;
                 }
-                setCourse(foundCourse);
+                setCourse(sanitizeCourse(foundCourse));
 
                 localStorage.getItem('user');
                 // The current service is Service Formateur, so all authenticated users are formateurs
@@ -2526,11 +2529,20 @@ const CoursePreviewPage: React.FC = () => {
                                                 const answeredCount = activeExamQuestions.filter(isAnswered).length;
                                                 const total = activeExamQuestions.length || 1;
                                                 return (
-                                                    <div className="sticky top-2 z-20 mb-8 p-4 sm:p-5 rounded-2xl bg-surface border-2 border-glass-border shadow-xl">
-                                                        <div className="flex items-center justify-between gap-4 mb-3">
+                                                    <div className={showQuestionNav ? "sticky top-2 z-20 mb-8 p-4 sm:p-5 rounded-2xl bg-surface border-2 border-glass-border shadow-xl" : "mb-6 px-4 py-2.5 rounded-2xl bg-surface border-2 border-glass-border"}>
+                                                        <div className={`flex items-center justify-between gap-3 ${showQuestionNav ? 'mb-3' : ''}`}>
                                                             <span className="text-sm font-black text-text">Progression</span>
-                                                            <span className="text-sm font-black text-primary">{answeredCount} / {activeExamQuestions.length} répondue{answeredCount > 1 ? 's' : ''}</span>
+                                                            <span className="text-sm font-black text-primary ml-auto">{answeredCount} / {activeExamQuestions.length} répondue{answeredCount > 1 ? 's' : ''}</span>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => setShowQuestionNav(v => !v)}
+                                                                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/10 text-primary text-xs font-black hover:bg-primary/20 transition-all shrink-0"
+                                                                title={showQuestionNav ? 'Masquer le panneau des questions' : 'Afficher le panneau des questions'}
+                                                            >
+                                                                {showQuestionNav ? <><ChevronUp size={14} /> Masquer</> : <><ChevronDown size={14} /> Afficher</>}
+                                                            </button>
                                                         </div>
+                                                        {showQuestionNav && (<>
                                                         <div className="h-2.5 rounded-full bg-surface-hover overflow-hidden mb-4">
                                                             <div className="h-full rounded-full bg-gradient-to-r from-primary to-accent transition-all duration-500" style={{ width: `${(answeredCount / total) * 100}%` }} />
                                                         </div>
@@ -2547,6 +2559,7 @@ const CoursePreviewPage: React.FC = () => {
                                                                 </button>
                                                             ))}
                                                         </div>
+                                                        </>)}
                                                     </div>
                                                 );
                                             })()}

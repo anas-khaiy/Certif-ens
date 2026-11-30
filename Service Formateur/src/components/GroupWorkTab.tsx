@@ -104,7 +104,7 @@ export default function GroupWorkTab({ courseId, learners }: { courseId: string;
                         <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2 flex-wrap">
                                 <h4 className="font-black text-base text-text break-words">{w.title}</h4>
-                                <span className={`text-[10px] font-black px-2 py-0.5 rounded-full uppercase ${w.active ? 'bg-success/15 text-success' : 'bg-surface-hover text-text-muted border border-glass-border'}`}>{w.active ? 'Actif' : 'Inactif'}</span>
+                                <span className={`text-[10px] font-black px-2 py-0.5 rounded-full uppercase ${w.active ? 'bg-success/15 text-success' : 'bg-surface-hover text-text-muted border border-glass-border'}`}>{w.active ? 'Visible' : 'Invisible'}</span>
                             </div>
                             <div className="flex flex-wrap gap-2 mt-2 text-[10px] font-black uppercase tracking-wider">
                                 <span className="px-2 py-1 rounded-full bg-primary/10 text-primary">{w.groupSize} par groupe</span>
@@ -114,7 +114,7 @@ export default function GroupWorkTab({ courseId, learners }: { courseId: string;
                             </div>
                         </div>
                         <div className="flex items-center gap-2 flex-wrap shrink-0">
-                            <button onClick={() => toggleActive(w)} className={`px-3 py-2 rounded-xl text-xs font-bold border transition-all ${w.active ? 'border-success/40 text-success hover:bg-success/10' : 'border-glass-border text-text-muted hover:border-primary/40'}`}>{w.active ? 'Désactiver' : 'Activer'}</button>
+                            <button onClick={() => toggleActive(w)} className={`px-3 py-2 rounded-xl text-xs font-bold border transition-all ${w.active ? 'border-success/40 text-success hover:bg-success/10' : 'border-glass-border text-text-muted hover:border-primary/40'}`}>{w.active ? 'Rendre invisible' : 'Rendre visible'}</button>
                             <button onClick={() => setOverviewId(w.id!)} className="px-3 py-2 rounded-xl text-xs font-bold bg-primary/10 text-primary hover:bg-primary/20 transition-all flex items-center gap-1.5"><Eye size={13} /> Suivi</button>
                             <button onClick={() => setEditing({ ...w, subjects: w.subjects.filter(s => (s.origin || 'FORMATEUR') === 'FORMATEUR') })} className="px-3 py-2 rounded-xl text-xs font-bold border border-glass-border hover:border-primary/40 hover:text-primary transition-all flex items-center gap-1.5"><Pencil size={13} /> Configurer</button>
                             <button onClick={() => remove(w)} className="p-2 rounded-xl text-text-muted hover:text-error hover:bg-error/10 transition-all" title="Supprimer"><Trash2 size={16} /></button>
@@ -200,7 +200,7 @@ function WorkEditor({ courseId, initial, learners, onClose, onSaved }: { courseI
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <Toggle checked={w.active} onChange={v => setW({ ...w, active: v })} label={w.active ? 'Activé' : 'Désactivé'} hint="Activé : le travail apparaît dans l'aperçu du cours. Désactivé : il est masqué." />
+                <Toggle checked={w.active} onChange={v => setW({ ...w, active: v })} label={w.active ? 'Visible' : 'Invisible'} hint="Visible : le travail apparaît dans l'aperçu du cours et chez les apprenants. Invisible : il n'est affiché nulle part." />
                 <Toggle checked={w.allowLearnerSubjects} onChange={v => setW({ ...w, allowLearnerSubjects: v })} label="Les apprenants peuvent proposer un sujet" hint="Un sujet proposé reste en attente jusqu'à votre validation." />
             </div>
 

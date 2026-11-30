@@ -78,4 +78,7 @@ public class QuizSettings {
 
     /** Nombre maximum de tentatives par apprenant. null ou 0 = illimité. */
     private Integer maxAttempts;
+
+    /** null / true = quiz visible pour les apprenants ; false = masqué partout. */
+    private Boolean visible;
 }

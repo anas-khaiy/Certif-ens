@@ -2347,6 +2347,32 @@ const QuizEditorModal: React.FC<{
                                             </div>
                                         </div>
 
+                                        {!isExam && (
+                                            <div className="bg-background border border-glass-border rounded-3xl p-8 space-y-4 shadow-sm">
+                                                <label className="text-[10px] font-black uppercase opacity-60 flex items-center gap-2">
+                                                    <Eye size={12} className="text-primary" />
+                                                    Visibilité du quiz
+                                                </label>
+                                                <div className="flex items-center justify-between gap-4">
+                                                    <p className="text-xs text-text-muted font-bold leading-snug">
+                                                        {settings.visible !== false
+                                                            ? "Visible : le quiz apparaît dans l'aperçu du cours et chez les apprenants."
+                                                            : "Invisible : le quiz n'est affiché nulle part (ni aperçu, ni apprenants)."}
+                                                    </p>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setSettings({ ...settings, visible: settings.visible === false })}
+                                                        className={`relative w-16 h-9 flex items-center rounded-full cursor-pointer transition-all duration-300 shrink-0 border-2 ${settings.visible !== false ? 'bg-primary border-primary' : 'bg-surface-hover border-glass-border'}`}
+                                                    >
+                                                        <span className={`absolute text-[8px] font-black uppercase tracking-wider ${settings.visible !== false ? 'left-3 text-white' : 'right-2 text-text-muted'}`}>
+                                                            {settings.visible !== false ? 'ON' : 'OFF'}
+                                                        </span>
+                                                        <div className={`bg-white w-6 h-6 rounded-full shadow-md transform transition-transform duration-300 ${settings.visible !== false ? 'translate-x-8' : 'translate-x-1'}`} />
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        )}
+
                                         {(!isExam || hidePool) && (
                                             <div className="bg-background border border-glass-border rounded-3xl p-8 space-y-4 shadow-sm">
                                                 <label className="text-[10px] font-black uppercase opacity-60 flex items-center gap-2">

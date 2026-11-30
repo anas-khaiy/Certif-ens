@@ -64,6 +64,7 @@ export interface QuizSettings {
     verificationMode?: 'none' | 'qr_only' | 'face_check';
     /** false = la correction détaillée est masquée à l'apprenant (défaut : affichée) */
     showCorrection?: boolean;
+    visible?: boolean;
     /** Nombre maximum de tentatives (0 / absent = illimité) */
     maxAttempts?: number;
 }

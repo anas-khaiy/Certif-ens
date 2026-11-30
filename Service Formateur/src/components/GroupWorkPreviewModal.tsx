@@ -7,7 +7,7 @@ export default function GroupWorkPreviewModal({ work, onClose }: { work: any; on
     const subjects: any[] = (work?.subjects || []).filter((s: any) => s.status !== 'REJECTED');
     return createPortal(
         <div className="gw fixed inset-0 z-[120] bg-black/50 flex items-center justify-center p-4" onClick={onClose}>
-            <div className="bg-surface rounded-3xl border border-glass-border shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 sm:p-8 space-y-5 text-text" onClick={e => e.stopPropagation()}>
+            <div className="bg-surface rounded-3xl border border-glass-border shadow-2xl max-h-[90vh] overflow-y-auto p-6 sm:p-8 space-y-5 text-text" style={{ width: 'max(80vw, min(96vw, 22rem))', maxWidth: '96vw' }} onClick={e => e.stopPropagation()}>
                 <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3">
                         <div className="p-3 rounded-2xl bg-primary/10 text-primary"><Users size={22} /></div>
