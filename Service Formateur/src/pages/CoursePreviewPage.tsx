@@ -99,6 +99,8 @@ const CoursePreviewPage: React.FC = () => {
     const [examReview, setExamReview] = useState<ReviewItem[]>([]);
     const [quizReview, setQuizReview] = useState<ReviewItem[]>([]);
     // Panneau fixe « Progression / numéros des questions » du quiz ou examen supervisé (masquable, replié par défaut sur mobile)
+    // Panneau « Quiz du cours » (à droite) : affiché par défaut, l'apprenant peut le masquer
+    const [showQuizPanel, setShowQuizPanel] = useState<boolean>(true);
     const [showQuestionNav, setShowQuestionNav] = useState<boolean>(() => typeof window === 'undefined' ? true : window.innerWidth >= 768);
     // Travaux collectifs : seuls les travaux activés sont affichés dans l'aperçu
     const [groupWorks, setGroupWorks] = useState<any[]>([]);
@@ -1567,55 +1569,6 @@ const CoursePreviewPage: React.FC = () => {
                             </div>
                         )}
 
-                        {/* Sidebar: supervised course quizzes */}
-                        {(course?.courseQuizzes || []).length > 0 && (
-                            <div className="p-4 border-t border-glass-border bg-surface relative z-10 space-y-2 max-h-72 overflow-y-auto custom-scrollbar">
-                                <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-text-muted px-1">
-                                    <Shield size={12} /> Quiz du cours ({(course?.courseQuizzes || []).length})
-                                </div>
-                                {(course?.courseQuizzes || []).map((cq, cqIdx) => {
-                                    const cqResult = bestQuizResult(quizResults, String(cq.id));
-                                    const cqDone = !!cqResult;
-                                    const cqLimit = quizMaxAttempts(cq, true);
-                                    const cqUsed = quizAttemptsUsed(cq.id);
-                                    const cqCanRetake = cqDone && cqResult?.status !== 'PENDING_MANUAL' && (cqLimit === 0 || cqUsed < cqLimit);
-                                    const cqPending = cqResult?.status === 'PENDING_MANUAL';
-                                    const cqPassed = !!cqResult?.passed;
-                                    return (
-                                        <button
-                                            key={String(cq.id ?? cqIdx)}
-                                            disabled={cqDone && !cqCanRetake}
-                                            onClick={() => { if (!cqDone || cqCanRetake) openQuizSetup(cq); }}
-                                            className={`w-full flex items-center gap-3 p-3 rounded-2xl border text-left transition-all ${cqDone
-                                                ? (cqPending ? 'bg-orange-500/5 border-orange-500/20' : (cqPassed ? 'bg-success/5 border-success/20' : 'bg-error/5 border-error/20')) + (cqCanRetake ? ' cursor-pointer hover:opacity-100' : ' cursor-default opacity-80')
-                                                : 'bg-primary/5 border-primary/20 hover:border-primary/40 hover:bg-primary/10'}`}
-                                        >
-                                            <div className={`flex-shrink-0 w-9 h-9 rounded-xl flex items-center justify-center text-white ${cqDone
-                                                ? (cqPending ? 'bg-orange-500' : (cqPassed ? 'bg-success' : 'bg-error'))
-                                                : 'bg-primary'}`}>
-                                                {cqDone ? (cqPending ? <Clock size={16} /> : (cqPassed ? <CheckCircle size={16} /> : <X size={16} />)) : <Shield size={16} />}
-                                            </div>
-                                            <div className="flex-1 min-w-0">
-                                                <div className="font-black text-xs leading-snug break-words">{cq.title || `Quiz ${cqIdx + 1}`}</div>
-                                                <div className="flex items-center gap-2 mt-0.5 text-[10px] font-bold opacity-70">
-                                                    {cqDone ? (
-                                                        cqPending ? <>En attente de correction</> : <>Note: {toOutOf20(cqResult.score)}/20 <span className="opacity-70">({cqResult.score}%)</span> · {cqUsed}{cqLimit > 0 ? ` / ${cqLimit}` : ''} tent.</>
-                                                    ) : (
-                                                        <>
-                                                            {cq.active === false && <span className="px-1.5 py-0.5 rounded bg-error/10 text-error uppercase tracking-wider">Inactif (masqué pour les apprenants)</span>}
-                                                            <Clock size={10} /> {cq.settings?.timeLimit ?? 60} min
-                                                            <span className="px-1.5 py-0.5 rounded bg-primary/10 text-primary uppercase tracking-wider">{cq.settings?.isAiDetectionEnabled ? 'Surveillance IA' : 'Sans IA'}</span>
-                                                        </>
-                                                    )}
-                                                </div>
-                                            </div>
-                                            {(!cqDone || cqCanRetake) && <ChevronRight size={16} className="text-primary shrink-0" />}
-                                        </button>
-                                    );
-                                })}
-                            </div>
-                        )}
-
                         {/* Sidebar Exam Footer */}
                         {course?.finalExam && course?.examEnabled !== false && (
                             <div className="p-4 border-t border-glass-border bg-surface shadow-[0_-10px_30px_rgba(0,0,0,0.05)] relative z-10">
@@ -1686,8 +1639,87 @@ const CoursePreviewPage: React.FC = () => {
                     </div>
                 </aside>
 
+                {/* Panneau « Quiz du cours » à droite : visible au premier affichage, masquable (bas de l'écran sur téléphone) */}
+                {(course?.courseQuizzes || []).length > 0 && (
+                    <>
+                        {!showQuizPanel && (
+                            <button
+                                onClick={() => setShowQuizPanel(true)}
+                                className="fixed bottom-4 lg:bottom-auto lg:top-4 right-4 z-[60] flex items-center gap-2 px-4 py-3 lg:py-2 bg-primary text-white rounded-2xl lg:rounded-xl font-black text-xs shadow-xl active:scale-95 transition-all"
+                                title="Afficher les quiz du cours"
+                            >
+                                <Shield size={16} /> Quiz du cours ({(course?.courseQuizzes || []).length})
+                            </button>
+                        )}
+                        {isMobile && showQuizPanel && (
+                            <div className="fixed inset-0 z-40 bg-black/40 lg:hidden" onClick={() => setShowQuizPanel(false)} />
+                        )}
+                        <aside
+                            className={`fixed z-50 bg-surface border-glass-border shadow-2xl flex flex-col transition-transform duration-300
+                                inset-x-0 bottom-0 max-h-[60vh] rounded-t-3xl border-t
+                                lg:inset-x-auto lg:inset-y-0 lg:right-0 lg:w-80 lg:max-h-none lg:rounded-none lg:border-t-0 lg:border-l
+                                ${showQuizPanel ? 'translate-y-0 lg:translate-x-0' : 'translate-y-full lg:translate-y-0 lg:translate-x-full'}`}
+                        >
+                            <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-glass-border shrink-0">
+                                <div className="flex items-center gap-2 text-[11px] font-black uppercase tracking-widest text-text-muted">
+                                    <Shield size={14} className="text-primary" /> Quiz du cours ({(course?.courseQuizzes || []).length})
+                                </div>
+                                <button
+                                    onClick={() => setShowQuizPanel(false)}
+                                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/10 text-primary text-xs font-black hover:bg-primary/20 transition-all"
+                                    title="Masquer"
+                                >
+                                    <X size={14} /> Masquer
+                                </button>
+                            </div>
+                            <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-4 space-y-2">
+                                {(course?.courseQuizzes || []).map((cq, cqIdx) => {
+                                    const cqResult = bestQuizResult(quizResults, String(cq.id));
+                                    const cqDone = !!cqResult;
+                                    const cqLimit = quizMaxAttempts(cq, true);
+                                    const cqUsed = quizAttemptsUsed(cq.id);
+                                    const cqCanRetake = cqDone && cqResult?.status !== 'PENDING_MANUAL' && (cqLimit === 0 || cqUsed < cqLimit);
+                                    const cqPending = cqResult?.status === 'PENDING_MANUAL';
+                                    const cqPassed = !!cqResult?.passed;
+                                    return (
+                                        <button
+                                            key={String(cq.id ?? cqIdx)}
+                                            disabled={cqDone && !cqCanRetake}
+                                            onClick={() => { if (!cqDone || cqCanRetake) openQuizSetup(cq); if (isMobile) setShowQuizPanel(false); }}
+                                            className={`w-full flex items-center gap-3 p-3 rounded-2xl border text-left transition-all ${cqDone
+                                                ? (cqPending ? 'bg-orange-500/5 border-orange-500/20' : (cqPassed ? 'bg-success/5 border-success/20' : 'bg-error/5 border-error/20')) + (cqCanRetake ? ' cursor-pointer hover:opacity-100' : ' cursor-default opacity-80')
+                                                : 'bg-primary/5 border-primary/20 hover:border-primary/40 hover:bg-primary/10'}`}
+                                        >
+                                            <div className={`flex-shrink-0 w-9 h-9 rounded-xl flex items-center justify-center text-white ${cqDone
+                                                ? (cqPending ? 'bg-orange-500' : (cqPassed ? 'bg-success' : 'bg-error'))
+                                                : 'bg-primary'}`}>
+                                                {cqDone ? (cqPending ? <Clock size={16} /> : (cqPassed ? <CheckCircle size={16} /> : <X size={16} />)) : <Shield size={16} />}
+                                            </div>
+                                            <div className="flex-1 min-w-0">
+                                                <div className="font-black text-xs leading-snug break-words">{cq.title || `Quiz ${cqIdx + 1}`}</div>
+                                                <div className="flex items-center gap-2 mt-0.5 text-[10px] font-bold opacity-70">
+                                                    {cqDone ? (
+                                                        cqPending ? <>En attente de correction</> : <>Note: {toOutOf20(cqResult.score)}/20 <span className="opacity-70">({cqResult.score}%)</span> · {cqUsed}{cqLimit > 0 ? ` / ${cqLimit}` : ''} tent.</>
+                                                    ) : (
+                                                        <>
+                                                            {cq.active === false && <span className="px-1.5 py-0.5 rounded bg-error/10 text-error uppercase tracking-wider">Inactif (masqué pour les apprenants)</span>}
+                                                            <Clock size={10} /> {cq.settings?.timeLimit ?? 60} min
+                                                            <span className="px-1.5 py-0.5 rounded bg-primary/10 text-primary uppercase tracking-wider">{cq.settings?.isAiDetectionEnabled ? 'Surveillance IA' : 'Sans IA'}</span>
+                                                        </>
+                                                    )}
+                                                </div>
+                                            </div>
+                                            {(!cqDone || cqCanRetake) && <ChevronRight size={16} className="text-primary shrink-0" />}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        </aside>
+                    </>
+                )}
+
                 {/* Main Content Area */}
-                <main className={`flex-1 flex flex-col h-full relative overflow-hidden bg-background transition-all duration-300 ${isSidebarOpen ? 'lg:ml-80' : 'ml-0'}`}>
+                <main className={`flex-1 flex flex-col h-full relative overflow-hidden bg-background transition-all duration-300 ${isSidebarOpen ? 'lg:ml-80' : 'ml-0'} ${showQuizPanel && (course?.courseQuizzes || []).length > 0 ? 'lg:mr-80' : ''}`}>
                     <div className="flex-1 overflow-y-auto custom-scrollbar" ref={scrollRef} onScroll={handleScroll}>
                         {!activeSubSection ? (
                             <div className="flex-1 flex flex-col items-center justify-center p-8 text-center min-h-full max-w-2xl mx-auto">
