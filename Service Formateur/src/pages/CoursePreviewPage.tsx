@@ -1655,6 +1655,7 @@ const CoursePreviewPage: React.FC = () => {
                             <div className="fixed inset-0 z-40 bg-black/40 lg:hidden" onClick={() => setShowQuizPanel(false)} />
                         )}
                         <aside
+                            style={{ borderColor: 'var(--glass-border)' }}
                             className={`fixed z-50 bg-surface border-glass-border shadow-2xl flex flex-col transition-transform duration-300
                                 inset-x-0 bottom-0 max-h-[60vh] rounded-t-3xl border-t
                                 lg:inset-x-auto lg:inset-y-0 lg:right-0 lg:w-80 lg:max-h-none lg:rounded-none lg:border-t-0 lg:border-l
